@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>项目时间跟踪工具</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #333; }
+.container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+header { background: #fff; padding: 20px 30px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+header h1 { font-size: 24px; color: #111; }
+nav { display: flex; gap: 8px; margin-top: 15px; flex-wrap: wrap; }
+nav button { padding: 10px 20px; border: none; background: #e5e5e5; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.2s; }
+nav button.active { background: #2563eb; color: #fff; }
+nav button:hover:not(.active) { background: #d4d4d4; }
+.panel { display: none; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.panel.active { display: block; }
+h2 { font-size: 20px; margin-bottom: 20px; color: #111; }
+.form-group { margin-bottom: 15px; }
+label { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 500; }
+input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; font-family: inherit; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: #2563eb; }
+button.primary { background: #2563eb; color: #fff; padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; }
+button.primary:hover { background: #1d4ed8; }
+button.danger { background: #dc2626; color: #fff; padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; }
+button.danger:hover { background: #b91c1c; }
+button.secondary { background: #6b7280; color: #fff; padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; }
+button.secondary:hover { background: #4b5563; }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.card { background: #fafafa; border: 1px solid #e5e5e5; border-radius: 10px; padding: 20px; margin-bottom: 15px; }
+.card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+.card-title { font-weight: 600; font-size: 16px; }
+.card-meta { font-size: 13px; color: #666; margin-top: 5px; }
+.card-actions { display: flex; gap: 8px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+.timer { text-align: center; padding: 40px 20px; }
+.timer-display { font-size: 64px; font-weight: bold; color: #111; font-variant-numeric: tabular-nums; margin-bottom: 20px; }
+.timer-project { font-size: 18px; color: #666; margin-bottom: 30px; }
+.timer-buttons { display: flex; gap: 15px; justify-content: center; }
+.timer-buttons button { padding: 15px 40px; font-size: 16px; border-radius: 10px; border: none; cursor: pointer; font-weight: 500; }
+.btn-start { background: #16a34a; color: #fff; }
+.btn-start:hover { background: #15803d; }
+.btn-pause { background: #f59e0b; color: #fff; }
+.btn-pause:hover { background: #d97706; }
+.btn-resume { background: #16a34a; color: #fff; }
+.btn-stop { background: #dc2626; color: #fff; }
+.btn-stop:hover { background: #b91c1c; }
+table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e5e5e5; font-size: 14px; }
+th { background: #f9fafb; font-weight: 600; font-size: 13px; color: #374151; }
+tr:hover td { background: #f9fafb; }
+.tag { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; margin-right: 5px; color: #fff; }
+.stat-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; padding: 20px; border-radius: 12px; }
+.stat-card.green { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+.stat-card.orange { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+.stat-value { font-size: 28px; font-weight: bold; }
+.stat-label { font-size: 13px; opacity: 0.9; margin-top: 5px; }
+.modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+.modal.active { display: flex; }
+.modal-content { background: #fff; padding: 30px; border-radius: 12px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.close-btn { background: none; border: none; font-size: 24px; cursor: pointer; color: #666; }
+.empty { text-align: center; padding: 40px; color: #999; }
+.money { font-weight: 600; }
+.duration { font-variant-numeric: tabular-nums; }
+.row { display: flex; gap: 15px; }
+.row > * { flex: 1; }
+.bill-preview { background: #f9fafb; border: 1px solid #e5e5e5; padding: 20px; border-radius: 8px; margin-top: 20px; font-family: ui-monospace, monospace; font-size: 13px; white-space: pre-wrap; }
+.report-bar { background: #e5e7eb; height: 24px; border-radius: 4px; overflow: hidden; margin: 5px 0; }
+.report-bar-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #60a5fa); border-radius: 4px; transition: width 0.3s; }
+.report-item { margin-bottom: 15px; }
+.report-item-header { display: flex; justify-content: space-between; font-size: 14px; }
+.report-item-project { font-weight: 500; }
+.report-item-duration { color: #666; }
+.text-right { text-align: right; }
+.mt-20 { margin-top: 20px; }
+.mb-20 { margin-bottom: 20px; }
+.alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 15px; font-size: 14px; }
+.alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+.alert-success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+.hidden { display: none; }
+.tag-input-container { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.tag-item { display: flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px; font-size: 12px; color: #fff; cursor: pointer; }
+.tag-item.selected { outline: 2px solid #111; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>⏱️ 项目时间跟踪工具</h1>
+        <nav>
+            <button data-tab="timer" class="active">计时器</button>
+            <button data-tab="entries">时间条目</button>
+            <button data-tab="projects">客户/项目</button>
+            <button data-tab="reports">报表</button>
+            <button data-tab="bill">账单</button>
+            <button data-tab="tags">标签</button>
+        </nav>
+    </header>
+
+    <div id="alert-area"></div>
+
+    <div id="panel-timer" class="panel active">
+        <h2>计时器</h2>
+        <div id="running-timer" class="hidden">
+            <div class="timer">
+                <div class="timer-display" id="timer-display">00:00:00</div>
+                <div class="timer-project" id="timer-project-name">选择项目开始计时</div>
+                <div class="timer-buttons">
+                    <button id="btn-pause" class="btn-pause">⏸ 暂停</button>
+                    <button id="btn-stop" class="btn-stop">⏹ 结束</button>
+                </div>
+                <div class="mt-20">
+                    <input type="text" id="timer-description" placeholder="工作描述（可选）" style="max-width: 400px;">
+                </div>
+            </div>
+        </div>
+        <div id="paused-timer" class="hidden">
+            <div class="timer">
+                <div class="timer-display" id="paused-timer-display">00:00:00</div>
+                <div class="timer-project" id="paused-timer-project">已暂停</div>
+                <div class="timer-buttons">
+                    <button id="btn-resume" class="btn-resume">▶ 继续</button>
+                    <button id="btn-discard" class="btn-stop">✕ 丢弃</button>
+                </div>
+            </div>
+        </div>
+        <div id="no-timer">
+            <div class="grid-2">
+                <div>
+                    <div class="form-group">
+                        <label>选择项目</label>
+                        <select id="timer-project-select">
+                            <option value="">-- 请先创建项目 --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>工作描述（可选）</label>
+                        <input type="text" id="new-timer-description" placeholder="例如：需求分析、代码开发">
+                    </div>
+                    <div class="form-group">
+                        <label>标签（可选）</label>
+                        <div class="tag-input-container" id="timer-tags"></div>
+                    </div>
+                    <button id="btn-start" class="primary">▶ 开始计时</button>
+                </div>
+                <div>
+                    <h3 style="margin-bottom: 15px;">今日概览</h3>
+                    <div id="today-stats" class="grid-3">
+                        <div class="stat-card">
+                            <div class="stat-value" id="today-hours">0h0m</div>
+                            <div class="stat-label">今日工时</div>
+                        </div>
+                        <div class="stat-card green">
+                            <div class="stat-value" id="today-entries">0</div>
+                            <div class="stat-label">条目数</div>
+                        </div>
+                        <div class="stat-card orange">
+                            <div class="stat-value" id="today-amount">¥0.00</div>
+                            <div class="stat-label">今日金额</div>
+                        </div>
+                    </div>
+                    <div id="today-entries-list" class="mt-20"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="panel-entries" class="panel">
+        <h2>时间条目</h2>
+        <div class="card mb-20">
+            <h3 style="margin-bottom: 15px;">手动添加时间条目</h3>
+            <div class="grid-2">
+                <div>
+                    <div class="form-group">
+                        <label>项目</label>
+                        <select id="entry-project-select">
+                            <option value="">-- 请选择 --</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <div class="form-group">
+                        <label>日期</label>
+                        <input type="date" id="entry-date">
+                    </div>
+                </div>
+                <div>
+                    <div class="form-group">
+                        <label>开始时间</label>
+                        <input type="time" id="entry-start-time">
+                    </div>
+                </div>
+                <div>
+                    <div class="form-group">
+                        <label>结束时间</label>
+                        <input type="time" id="entry-end-time">
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>描述</label>
+                <input type="text" id="entry-description" placeholder="工作内容描述">
+            </div>
+            <div class="form-group">
+                <label>标签</label>
+                <div class="tag-input-container" id="entry-tags"></div>
+            </div>
+            <button id="btn-add-entry" class="primary">添加条目</button>
+        </div>
+        <div class="row mb-20">
+            <div>
+                <label>筛选客户</label>
+                <select id="filter-client">
+                    <option value="">全部客户</option>
+                </select>
+            </div>
+            <div>
+                <label>筛选项目</label>
+                <select id="filter-project">
+                    <option value="">全部项目</option>
+                </select>
+            </div>
+            <div>
+                <label>开始日期</label>
+                <input type="date" id="filter-start-date">
+            </div>
+            <div>
+                <label>结束日期</label>
+                <input type="date" id="filter-end-date">
+            </div>
+        </div>
+        <button id="btn-apply-filter" class="primary btn-sm">应用筛选</button>
+        <button id="btn-clear-filter" class="secondary btn-sm">清除筛选</button>
+        <table id="entries-table">
+            <thead>
+                <tr>
+                    <th>日期</th>
+                    <th>客户</th>
+                    <th>项目</th>
+                    <th>开始</th>
+                    <th>结束</th>
+                    <th>时长</th>
+                    <th>描述</th>
+                    <th>标签</th>
+                    <th>金额</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="entries-tbody"></tbody>
+        </table>
+    </div>
+
+    <div id="panel-projects" class="panel">
+        <h2>客户和项目管理</h2>
+        <div class="grid-2">
+            <div>
+                <h3 style="margin-bottom: 15px;">添加客户</h3>
+                <div class="form-group">
+                    <label>客户名称</label>
+                    <input type="text" id="client-name" placeholder="例如：某科技公司">
+                </div>
+                <button id="btn-add-client" class="primary">添加客户</button>
+                <h3 style="margin: 30px 0 15px;">客户列表</h3>
+                <div id="clients-list"></div>
+            </div>
+            <div>
+                <h3 style="margin-bottom: 15px;">添加项目</h3>
+                <div class="form-group">
+                    <label>所属客户</label>
+                    <select id="project-client-select">
+                        <option value="">-- 请选择客户 --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>项目名称</label>
+                    <input type="text" id="project-name" placeholder="例如：官网开发">
+                </div>
+                <div class="form-group">
+                    <label>时薪（分）</label>
+                    <input type="number" id="project-rate" placeholder="例如：30000 表示 300元/小时">
+                </div>
+                <button id="btn-add-project" class="primary">添加项目</button>
+                <h3 style="margin: 30px 0 15px;">项目列表</h3>
+                <div id="projects-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="panel-reports" class="panel">
+        <h2>时间报表</h2>
+        <div class="row mb-20">
+            <div>
+                <label>视图</label>
+                <select id="report-view">
+                    <option value="daily">日报</option>
+                    <option value="weekly">周报</option>
+                    <option value="monthly">月报</option>
+                </select>
+            </div>
+            <div>
+                <label>日期</label>
+                <input type="date" id="report-date">
+            </div>
+        </div>
+        <button id="btn-load-report" class="primary btn-sm">查询</button>
+        <div id="report-result" class="mt-20"></div>
+    </div>
+
+    <div id="panel-bill" class="panel">
+        <h2>账单生成</h2>
+        <div class="grid-2">
+            <div>
+                <div class="form-group">
+                    <label>选择客户</label>
+                    <select id="bill-client-select">
+                        <option value="">-- 请选择客户 --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>开始日期</label>
+                    <input type="date" id="bill-start-date">
+                </div>
+                <div class="form-group">
+                    <label>结束日期</label>
+                    <input type="date" id="bill-end-date">
+                </div>
+                <button id="btn-generate-bill" class="primary">生成账单</button>
+                <div class="mt-20" id="bill-actions" style="display: none;">
+                    <button id="btn-export-text" class="secondary">导出纯文本</button>
+                    <button id="btn-export-html" class="secondary">导出HTML</button>
+                </div>
+            </div>
+            <div>
+                <div id="bill-preview-area"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="panel-tags" class="panel">
+        <h2>标签管理</h2>
+        <div class="grid-2 mb-20">
+            <div class="form-group">
+                <label>标签名称</label>
+                <input type="text" id="tag-name" placeholder="例如：开发、会议、设计">
+            </div>
+            <div class="form-group">
+                <label>标签颜色</label>
+                <input type="color" id="tag-color" value="#3b82f6" style="height: 42px; padding: 4px;">
+            </div>
+        </div>
+        <button id="btn-add-tag" class="primary">添加标签</button>
+        <div id="tags-list" class="mt-20"></div>
+    </div>
+</div>
+
+<div id="modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modal-title">编辑</h3>
+            <button class="close-btn" onclick="closeModal()">&times;</button>
+        </div>
+        <div id="modal-body"></div>
+    </div>
+</div>
+
+<script>
+const API_BASE = '/api';
+let timerInterval = null;
+let currentTimer = null;
+let selectedTimerTags = [];
+let selectedEntryTags = [];
+let currentBillData = null;
+
+function $(id) { return document.getElementById(id); }
+
+async function api(url, options = {}) {
+    try {
+        const res = await fetch(url, {
+            headers: { 'Content-Type': 'application/json' },
+            ...options
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+            throw new Error(data?.error || '请求失败');
+        }
+        return data;
+    } catch (e) {
+        showAlert(e.message, 'error');
+        throw e;
+    }
+}
+
+function showAlert(msg, type = 'success') {
+    const area = $('alert-area');
+    const div = document.createElement('div');
+    div.className = `alert alert-${type}`;
+    div.textContent = msg;
+    area.appendChild(div);
+    setTimeout(() => div.remove(), 3000);
+}
+
+function formatDuration(seconds) {
+    seconds = Math.max(0, Math.floor(seconds));
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = seconds % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function formatDurationShort(seconds) {
+    seconds = Math.max(0, Math.floor(seconds));
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    return `${h}h${m}m`;
+}
+
+function formatMoney(fen) {
+    const yuan = Math.floor(fen / 100);
+    const jiao = Math.floor((fen % 100) / 10);
+    const f = fen % 10;
+    return `¥${yuan}.${jiao}${f}`;
+}
+
+function parseISODate(iso) {
+    const d = new Date(iso);
+    return {
+        date: d.toLocaleDateString('zh-CN'),
+        time: d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+    };
+}
+
+function todayStr() {
+    return new Date().toISOString().split('T')[0];
+}
+
+async function loadClients() {
+    return await api(`${API_BASE}/clients`);
+}
+
+async function loadProjects() {
+    return await api(`${API_BASE}/projects`);
+}
+
+async function loadTags() {
+    return await api(`${API_BASE}/tags`);
+}
+
+async function loadTimeEntries(params = {}) {
+    const qs = new URLSearchParams(params).toString();
+    return await api(`${API_BASE}/time-entries${qs ? '?' + qs : ''}`);
+}
+
+async function loadRunningTimer() {
+    return await api(`${API_BASE}/time-entries/running`);
+}
+
+async function loadCurrentTimerSession() {
+    return await api(`${API_BASE}/timer-sessions/current`);
+}
+
+function renderTag(tag, clickable = false, selected = false, onClick = null) {
+    const span = document.createElement('span');
+    span.className = 'tag-item' + (selected ? ' selected' : '');
+    span.style.backgroundColor = tag.color;
+    span.textContent = tag.name;
+    if (clickable) {
+        span.style.cursor = 'pointer';
+        span.onclick = () => onClick && onClick(tag);
+    }
+    return span;
+}
+
+function renderTagsContainer(containerId, tags, selectedIds, onToggle) {
+    const container = $(containerId);
+    container.innerHTML = '';
+    tags.forEach(tag => {
+        const el = renderTag(tag, true, selectedIds.includes(tag.id), () => {
+            onToggle(tag.id);
+        });
+        container.appendChild(el);
+    });
+    if (tags.length === 0) {
+        container.innerHTML = '<span style="color: #999; font-size: 13px;">暂无标签，请在标签管理中添加</span>';
+    }
+}
+
+async function populateSelects() {
+    const [clients, projects, tags] = await Promise.all([loadClients(), loadProjects(), loadTags()]);
+    
+    const timerSelect = $('timer-project-select');
+    const entrySelect = $('entry-project-select');
+    const projClientSelect = $('project-client-select');
+    const billClientSelect = $('bill-client-select');
+    const filterClient = $('filter-client');
+    const filterProject = $('filter-project');
+
+    timerSelect.innerHTML = '<option value="">-- 请选择项目 --</option>';
+    entrySelect.innerHTML = '<option value="">-- 请选择项目 --</option>';
+    projClientSelect.innerHTML = '<option value="">-- 请选择客户 --</option>';
+    billClientSelect.innerHTML = '<option value="">-- 请选择客户 --</option>';
+    filterClient.innerHTML = '<option value="">全部客户</option>';
+    filterProject.innerHTML = '<option value="">全部项目</option>';
+
+    clients.forEach(c => {
+        projClientSelect.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+        billClientSelect.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+        filterClient.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+    });
+
+    projects.forEach(p => {
+        const label = `${p.client_name || '未知'} - ${p.name} (${formatMoney(p.hourly_rate)}/h)`;
+        timerSelect.innerHTML += `<option value="${p.id}">${label}</option>`;
+        entrySelect.innerHTML += `<option value="${p.id}">${label}</option>`;
+        filterProject.innerHTML += `<option value="${p.id}">${p.name}</option>`;
+    });
+
+    renderTagsContainer('timer-tags', tags, selectedTimerTags, (id) => {
+        const idx = selectedTimerTags.indexOf(id);
+        if (idx > -1) selectedTimerTags.splice(idx, 1);
+        else selectedTimerTags.push(id);
+        renderTagsContainer('timer-tags', tags, selectedTimerTags, arguments.callee);
+    });
+
+    renderTagsContainer('entry-tags', tags, selectedEntryTags, (id) => {
+        const idx = selectedEntryTags.indexOf(id);
+        if (idx > -1) selectedEntryTags.splice(idx, 1);
+        else selectedEntryTags.push(id);
+        renderTagsContainer('entry-tags', tags, selectedEntryTags, arguments.callee);
+    });
+}
+
+async function renderClientsList() {
+    const clients = await loadClients();
+    const container = $('clients-list');
+    if (clients.length === 0) {
+        container.innerHTML = '<div class="empty">暂无客户</div>';
+        return;
+    }
+    container.innerHTML = '';
+    clients.forEach(c => {
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `
+            <div class="card-header">
+                <div>
+                    <div class="card-title">${c.name}</div>
+                </div>
+                <div class="card-actions">
+                    <button class="secondary btn-sm" onclick="editClient(${c.id}, '${c.name}')">编辑</button>
+                    <button class="danger btn-sm" onclick="deleteClient(${c.id})">删除</button>
+                </div>
+            </div>
+        `;
+        container.appendChild(div);
+    });
+}
+
+async function renderProjectsList() {
+    const projects = await loadProjects();
+    const container = $('projects-list');
+    if (projects.length === 0) {
+        container.innerHTML = '<div class="empty">暂无项目</div>';
+        return;
+    }
+    container.innerHTML = '';
+    projects.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `
+            <div class="card-header">
+                <div>
+                    <div class="card-title">${p.name}</div>
+                    <div class="card-meta">客户: ${p.client_name || '未知'} | 时薪: ${formatMoney(p.hourly_rate)}/小时</div>
+                </div>
+                <div class="card-actions">
+                    <button class="secondary btn-sm" onclick="editProject(${p.id})">编辑</button>
+                    <button class="danger btn-sm" onclick="deleteProject(${p.id})">删除</button>
+                </div>
+            </div>
+        `;
+        container.appendChild(div);
+    });
+}
+
+async function renderTagsList() {
+    const tags = await loadTags();
+    const container = $('tags-list');
+    if (tags.length === 0) {
+        container.innerHTML = '<div class="empty">暂无标签</div>';
+        return;
+    }
+    container.innerHTML = '';
+    const div = document.createElement('div');
+    div.style.display = 'flex';
+    div.style.flexWrap = 'wrap';
+    div.style.gap = '10px';
+    tags.forEach(t => {
+        const tagDiv = document.createElement('div');
+        tagDiv.className = 'card';
+        tagDiv.style.display = 'flex';
+        tagDiv.style.alignItems = 'center';
+        tagDiv.style.gap = '15px';
+        tagDiv.innerHTML = `
+            <span class="tag" style="background:${t.color};">${t.name}</span>
+            <button class="secondary btn-sm" onclick="editTag(${t.id}, '${t.name}', '${t.color}')">编辑</button>
+            <button class="danger btn-sm" onclick="deleteTag(${t.id})">删除</button>
+        `;
+        div.appendChild(tagDiv);
+    });
+    container.appendChild(div);
+}
+
+async function renderEntriesTable() {
+    const params = {};
+    if ($('filter-client').value) params.client_id = $('filter-client').value;
+    if ($('filter-project').value) params.project_id = $('filter-project').value;
+    if ($('filter-start-date').value) params.start_date = $('filter-start-date').value;
+    if ($('filter-end-date').value) params.end_date = $('filter-end-date').value;
+    
+    const entries = await loadTimeEntries(params);
+    const tbody = $('entries-tbody');
+    tbody.innerHTML = '';
+    if (entries.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="empty">暂无时间条目</td></tr>';
+        return;
+    }
+    entries.forEach(e => {
+        const start = new Date(e.start_time);
+        const end = e.end_time ? new Date(e.end_time) : null;
+        const tr = document.createElement('tr');
+        const tagsHtml = (e.tags || []).map(t => 
+            `<span class="tag" style="background:${t.color};">${t.name}</span>`
+        ).join('');
+        tr.innerHTML = `
+            <td>${start.toLocaleDateString('zh-CN')}</td>
+            <td>${e.client_name || '-'}</td>
+            <td>${e.project_name || '-'}</td>
+            <td>${start.toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit'})}</td>
+            <td>${end ? end.toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit'}) : '-'}</td>
+            <td class="duration">${formatDurationShort(e.duration_seconds || 0)}</td>
+            <td>${e.description || '-'}</td>
+            <td>${tagsHtml}</td>
+            <td class="money">${formatMoney(e.amount || 0)}</td>
+            <td>
+                <button class="secondary btn-sm" onclick="editEntry(${e.id})">编辑</button>
+                <button class="danger btn-sm" onclick="deleteEntry(${e.id})">删除</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+async function renderTodayStats() {
+    const today = todayStr();
+    const entries = await loadTimeEntries({ start_date: today, end_date: today });
+    let totalSeconds = 0;
+    let totalAmount = 0;
+    entries.forEach(e => {
+        if (e.duration_seconds) {
+            totalSeconds += e.duration_seconds;
+            if (e.hourly_rate) {
+                totalAmount += Math.round((e.duration_seconds / 3600) * e.hourly_rate);
+            }
+        }
+    });
+    $('today-hours').textContent = formatDurationShort(totalSeconds);
+    $('today-entries').textContent = entries.length;
+    $('today-amount').textContent = formatMoney(totalAmount);
+
+    const list = $('today-entries-list');
+    list.innerHTML = '<h4 style="margin-bottom:10px;">今日条目</h4>';
+    if (entries.length === 0) {
+        list.innerHTML += '<div class="empty" style="padding:20px;">暂无记录</div>';
+        return;
+    }
+    entries.slice(0, 5).forEach(e => {
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.style.padding = '12px 15px';
+        div.style.marginBottom = '8px';
+        const start = new Date(e.start_time);
+        const tagsHtml = (e.tags || []).map(t => 
+            `<span class="tag" style="background:${t.color};">${t.name}</span>`
+        ).join('');
+        div.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <strong>${e.project_name}</strong>
+                    <span style="color:#666;font-size:13px;margin-left:10px;">
+                        ${start.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})} - 
+                        ${e.end_time ? new Date(e.end_time).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}) : '进行中'}
+                    </span>
+                </div>
+                <div class="duration">${formatDurationShort(e.duration_seconds || 0)}</div>
+            </div>
+            ${e.description ? `<div style="font-size:13px;color:#666;margin-top:5px;">${e.description}</div>` : ''}
+            ${tagsHtml ? `<div style="margin-top:5px;">${tagsHtml}</div>` : ''}
+        `;
+        list.appendChild(div);
+    });
+}
+
+async function checkRunningTimer() {
+    const session = await loadCurrentTimerSession();
+    if (session && session.status === 'running') {
+        currentTimer = session;
+        $('no-timer').classList.add('hidden');
+        $('paused-timer').classList.add('hidden');
+        $('running-timer').classList.remove('hidden');
+        $('timer-project-name').textContent = `${session.client_name} - ${session.project_name}`;
+        if (session.description) $('timer-description').value = session.description;
+        startTimerDisplay();
+    } else if (session && session.status === 'paused') {
+        currentTimer = session;
+        $('no-timer').classList.add('hidden');
+        $('running-timer').classList.add('hidden');
+        $('paused-timer').classList.remove('hidden');
+        $('paused-timer-project').textContent = `${session.project_name} - 已暂停`;
+        $('paused-timer-display').textContent = formatDuration(session.paused_duration_seconds || 0);
+    } else {
+        currentTimer = null;
+        stopTimerDisplay();
+        $('running-timer').classList.add('hidden');
+        $('paused-timer').classList.add('hidden');
+        $('no-timer').classList.remove('hidden');
+    }
+}
+
+function startTimerDisplay() {
+    stopTimerDisplay();
+    if (!currentTimer) return;
+    const startTime = new Date(currentTimer.started_at).getTime();
+    const baseDuration = currentTimer.paused_duration_seconds || 0;
+    timerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - startTime) / 1000) + baseDuration;
+        $('timer-display').textContent = formatDuration(elapsed);
+    }, 1000);
+}
+
+function stopTimerDisplay() {
+    if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+    }
+}
+
+async function startTimer() {
+    const projectId = $('timer-project-select').value;
+    if (!projectId) {
+        showAlert('请选择项目', 'error');
+        return;
+    }
+    const description = $('new-timer-description').value;
+    const session = await api(`${API_BASE}/timer-sessions`, {
+        method: 'POST',
+        body: JSON.stringify({ project_id: parseInt(projectId), description, tag_ids: selectedTimerTags })
+    });
+    currentTimer = session;
+    selectedTimerTags = [];
+    await populateSelects();
+    await checkRunningTimer();
+    showAlert('计时已开始');
+}
+
+async function pauseTimer() {
+    await api(`${API_BASE}/timer-sessions/pause`, { method: 'POST', body: '{}' });
+    stopTimerDisplay();
+    await checkRunningTimer();
+    showAlert('计时已暂停');
+}
+
+async function resumeTimer() {
+    if (!currentTimer) return;
+    await api(`${API_BASE}/timer-sessions/resume`, {
+        method: 'POST',
+        body: JSON.stringify({ session_id: currentTimer.id })
+    });
+    await checkRunningTimer();
+    showAlert('计时继续');
+}
+
+async function stopTimer() {
+    const description = $('timer-description').value;
+    await api(`${API_BASE}/timer-sessions/stop`, {
+        method: 'POST',
+        body: JSON.stringify({ description })
+    });
+    stopTimerDisplay();
+    currentTimer = null;
+    $('timer-description').value = '';
+    $('new-timer-description').value = '';
+    await checkRunningTimer();
+    await renderTodayStats();
+    await renderEntriesTable();
+    showAlert('计时已结束并保存');
+}
+
+async function discardPausedTimer() {
+    if (!currentTimer) return;
+    if (!confirm('确定要丢弃这条记录吗？')) return;
+    await api(`${API_BASE}/timer-sessions/${currentTimer.id}`, { method: 'DELETE' });
+    currentTimer = null;
+    await checkRunningTimer();
+    showAlert('已丢弃');
+}
+
+async function addClient() {
+    const name = $('client-name').value.trim();
+    if (!name) {
+        showAlert('请输入客户名称', 'error');
+        return;
+    }
+    await api(`${API_BASE}/clients`, {
+        method: 'POST',
+        body: JSON.stringify({ name })
+    });
+    $('client-name').value = '';
+    await populateSelects();
+    await renderClientsList();
+    showAlert('客户已添加');
+}
+
+function editClient(id, name) {
+    openModal('编辑客户', `
+        <div class="form-group">
+            <label>客户名称</label>
+            <input type="text" id="edit-client-name" value="${name}">
+        </div>
+        <button class="primary" onclick="saveClientEdit(${id})">保存</button>
+    `);
+}
+
+async function saveClientEdit(id) {
+    const name = $('edit-client-name').value.trim();
+    if (!name) {
+        showAlert('请输入客户名称', 'error');
+        return;
+    }
+    await api(`${API_BASE}/clients/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ name })
+    });
+    closeModal();
+    await populateSelects();
+    await renderClientsList();
+    showAlert('已更新');
+}
+
+async function deleteClient(id) {
+    if (!confirm('删除客户将同时删除其所有项目和时间记录，确定吗？')) return;
+    await api(`${API_BASE}/clients/${id}`, { method: 'DELETE' });
+    await populateSelects();
+    await renderClientsList();
+    await renderProjectsList();
+    showAlert('已删除');
+}
+
+async function addProject() {
+    const clientId = $('project-client-select').value;
+    const name = $('project-name').value.trim();
+    const rate = parseInt($('project-rate').value);
+    if (!clientId || !name || isNaN(rate) || rate < 0) {
+        showAlert('请填写完整的项目信息', 'error');
+        return;
+    }
+    await api(`${API_BASE}/projects`, {
+        method: 'POST',
+        body: JSON.stringify({ client_id: parseInt(clientId), name, hourly_rate: rate })
+    });
+    $('project-name').value = '';
+    $('project-rate').value = '';
+    await populateSelects();
+    await renderProjectsList();
+    showAlert('项目已添加');
+}
+
+async function editProject(id) {
+    const projects = await loadProjects();
+    const p = projects.find(x => x.id === id);
+    const clients = await loadClients();
+    const clientsOptions = clients.map(c => 
+        `<option value="${c.id}" ${c.id === p.client_id ? 'selected' : ''}>${c.name}</option>`
+    ).join('');
+    openModal('编辑项目', `
+        <div class="form-group">
+            <label>客户</label>
+            <select id="edit-project-client">${clientsOptions}</select>
+        </div>
+        <div class="form-group">
+            <label>项目名称</label>
+            <input type="text" id="edit-project-name" value="${p.name}">
+        </div>
+        <div class="form-group">
+            <label>时薪（分）</label>
+            <input type="number" id="edit-project-rate" value="${p.hourly_rate}">
+        </div>
+        <button class="primary" onclick="saveProjectEdit(${id})">保存</button>
+    `);
+}
+
+async function saveProjectEdit(id) {
+    const client_id = parseInt($('edit-project-client').value);
+    const name = $('edit-project-name').value.trim();
+    const hourly_rate = parseInt($('edit-project-rate').value);
+    if (!name || isNaN(hourly_rate)) {
+        showAlert('请填写完整信息', 'error');
+        return;
+    }
+    await api(`${API_BASE}/projects/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ client_id, name, hourly_rate })
+    });
+    closeModal();
+    await populateSelects();
+    await renderProjectsList();
+    showAlert('已更新');
+}
+
+async function deleteProject(id) {
+    if (!confirm('删除项目将同时删除其所有时间记录，确定吗？')) return;
+    await api(`${API_BASE}/projects/${id}`, { method: 'DELETE' });
+    await populateSelects();
+    await renderProjectsList();
+    showAlert('已删除');
+}
+
+async function addTag() {
+    const name = $('tag-name').value.trim();
+    const color = $('tag-color').value;
+    if (!name) {
+        showAlert('请输入标签名称', 'error');
+        return;
+    }
+    await api(`${API_BASE}/tags`, {
+        method: 'POST',
+        body: JSON.stringify({ name, color })
+    });
+    $('tag-name').value = '';
+    await populateSelects();
+    await renderTagsList();
+    showAlert('标签已添加');
+}
+
+function editTag(id, name, color) {
+    openModal('编辑标签', `
+        <div class="form-group">
+            <label>标签名称</label>
+            <input type="text" id="edit-tag-name" value="${name}">
+        </div>
+        <div class="form-group">
+            <label>颜色</label>
+            <input type="color" id="edit-tag-color" value="${color}" style="height:42px;padding:4px;">
+        </div>
+        <button class="primary" onclick="saveTagEdit(${id})">保存</button>
+    `);
+}
+
+async function saveTagEdit(id) {
+    const name = $('edit-tag-name').value.trim();
+    const color = $('edit-tag-color').value;
+    if (!name) {
+        showAlert('请输入标签名称', 'error');
+        return;
+    }
+    await api(`${API_BASE}/tags/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ name, color })
+    });
+    closeModal();
+    await populateSelects();
+    await renderTagsList();
+    showAlert('已更新');
+}
+
+async function deleteTag(id) {
+    if (!confirm('确定删除此标签吗？')) return;
+    await api(`${API_BASE}/tags/${id}`, { method: 'DELETE' });
+    await populateSelects();
+    await renderTagsList();
+    showAlert('已删除');
+}
+
+async function addTimeEntry() {
+    const projectId = $('entry-project-select').value;
+    const date = $('entry-date').value;
+    const startTime = $('entry-start-time').value;
+    const endTime = $('entry-end-time').value;
+    const description = $('entry-description').value.trim();
+    if (!projectId || !date || !startTime || !endTime) {
+        showAlert('请填写完整信息', 'error');
+        return;
+    }
+    const startISO = new Date(`${date}T${startTime}`).toISOString();
+    const endISO = new Date(`${date}T${endTime}`).toISOString();
+    if (new Date(endISO) <= new Date(startISO)) {
+        showAlert('结束时间必须晚于开始时间', 'error');
+        return;
+    }
+    await api(`${API_BASE}/time-entries`, {
+        method: 'POST',
+        body: JSON.stringify({
+            project_id: parseInt(projectId),
+            start_time: startISO,
+            end_time: endISO,
+            description,
+            tag_ids: selectedEntryTags
+        })
+    });
+    $('entry-start-time').value = '';
+    $('entry-end-time').value = '';
+    $('entry-description').value = '';
+    selectedEntryTags = [];
+    await populateSelects();
+    await renderEntriesTable();
+    await renderTodayStats();
+    showAlert('条目已添加');
+}
+
+async function editEntry(id) {
+    const entry = await api(`${API_BASE}/time-entries/${id}`);
+    const projects = await loadProjects();
+    const tags = await loadTags();
+    const entryTagIds = (entry.tags || []).map(t => t.id);
+    
+    const projOptions = projects.map(p => 
+        `<option value="${p.id}" ${p.id === entry.project_id ? 'selected' : ''}>${p.client_name} - ${p.name}</option>`
+    ).join('');
+    
+    const start = new Date(entry.start_time);
+    const end = entry.end_time ? new Date(entry.end_time) : null;
+    
+    const tagsHtml = tags.map(t => {
+        const selected = entryTagIds.includes(t.id);
+        return `<span class="tag-item edit-tag ${selected ? 'selected' : ''}" 
+                style="background:${t.color};" data-id="${t.id}">${t.name}</span>`;
+    }).join('');
+    
+    openModal('编辑时间条目', `
+        <div class="form-group">
+            <label>项目</label>
+            <select id="edit-entry-project">${projOptions}</select>
+        </div>
+        <div class="row">
+            <div class="form-group">
+                <label>日期</label>
+                <input type="date" id="edit-entry-date" value="${start.toISOString().split('T')[0]}">
+            </div>
+        </div>
+        <div class="row">
+            <div class="form-group">
+                <label>开始时间</label>
+                <input type="time" id="edit-entry-start" value="${start.toTimeString().slice(0,5)}">
+            </div>
+            <div class="form-group">
+                <label>结束时间</label>
+                <input type="time" id="edit-entry-end" value="${end ? end.toTimeString().slice(0,5) : ''}">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>描述</label>
+            <input type="text" id="edit-entry-desc" value="${entry.description || ''}">
+        </div>
+        <div class="form-group">
+            <label>标签</label>
+            <div class="tag-input-container" id="edit-entry-tags">${tagsHtml}</div>
+        </div>
+        <button class="primary" onclick="saveEntryEdit(${id})">保存</button>
+    `);
+    
+    setTimeout(() => {
+        document.querySelectorAll('.edit-tag').forEach(el => {
+            el.onclick = () => el.classList.toggle('selected');
+        });
+    }, 50);
+}
+
+async function saveEntryEdit(id) {
+    const project_id = parseInt($('edit-entry-project').value);
+    const date = $('edit-entry-date').value;
+    const start = $('edit-entry-start').value;
+    const end = $('edit-entry-end').value;
+    const description = $('edit-entry-desc').value.trim();
+    const tag_ids = Array.from(document.querySelectorAll('.edit-tag.selected')).map(el => parseInt(el.dataset.id));
+    
+    if (!date || !start || !end) {
+        showAlert('请填写完整信息', 'error');
+        return;
+    }
+    
+    const start_iso = new Date(`${date}T${start}`).toISOString();
+    const end_iso = new Date(`${date}T${end}`).toISOString();
+    
+    await api(`${API_BASE}/time-entries/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ project_id, start_time: start_iso, end_time: end_iso, description, tag_ids })
+    });
+    closeModal();
+    await renderEntriesTable();
+    await renderTodayStats();
+    showAlert('已更新');
+}
+
+async function deleteEntry(id) {
+    if (!confirm('确定删除此时间条目吗？')) return;
+    await api(`${API_BASE}/time-entries/${id}`, { method: 'DELETE' });
+    await renderEntriesTable();
+    await renderTodayStats();
+    showAlert('已删除');
+}
+
+async function loadReport() {
+    const view = $('report-view').value;
+    const date = $('report-date').value;
+    const data = await api(`${API_BASE}/reports/${view}?date=${date}`);
+    
+    const container = $('report-result');
+    let html = '';
+    
+    if (view === 'daily') {
+        html = `<h3>${data.date} 日报</h3>`;
+    } else if (view === 'weekly') {
+        html = `<h3>${data.week_start} 至 ${data.week_end} 周报</h3>`;
+    } else {
+        html = `<h3>${data.month} 月报 (${data.month_start} - ${data.month_end})</h3>`;
+    }
+    
+    if (data.data.length === 0) {
+        html += '<div class="empty mt-20">该时间段暂无记录</div>';
+        container.innerHTML = html;
+        return;
+    }
+    
+    const grouped = {};
+    data.data.forEach(item => {
+        const period = item.period;
+        if (!grouped[period]) grouped[period] = [];
+        grouped[period].push(item);
+    });
+    
+    const maxSeconds = Math.max(...data.data.map(d => d.total_seconds));
+    
+    for (const period in grouped) {
+        const items = grouped[period];
+        const periodTotal = items.reduce((sum, i) => sum + i.total_seconds, 0);
+        html += `<div class="card mt-20">
+            <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+                <strong>${period}</strong>
+                <span>${formatDurationShort(periodTotal)}</span>
+            </div>`;
+        items.forEach(item => {
+            const percent = maxSeconds > 0 ? (item.total_seconds / maxSeconds * 100) : 0;
+            html += `<div class="report-item">
+                <div class="report-item-header">
+                    <span class="report-item-project">${item.client_name || ''} - ${item.project_name}</span>
+                    <span class="report-item-duration">${formatDurationShort(item.total_seconds)}</span>
+                </div>
+                <div class="report-bar">
+                    <div class="report-bar-fill" style="width:${percent}%"></div>
+                </div>
+            </div>`;
+        });
+        html += '</div>';
+    }
+    
+    const grandTotal = data.data.reduce((sum, i) => sum + i.total_seconds, 0);
+    html += `<div class="stat-card mt-20" style="max-width:300px;">
+        <div class="stat-value">${formatDurationShort(grandTotal)}</div>
+        <div class="stat-label">总计工时</div>
+    </div>`;
+    
+    container.innerHTML = html;
+}
+
+async function generateBill() {
+    const clientId = $('bill-client-select').value;
+    const startDate = $('bill-start-date').value;
+    const endDate = $('bill-end-date').value;
+    
+    if (!clientId || !startDate || !endDate) {
+        showAlert('请填写完整信息', 'error');
+        return;
+    }
+    
+    const data = await api(`${API_BASE}/bill?client_id=${clientId}&start_date=${startDate}&end_date=${endDate}`);
+    currentBillData = data;
+    
+    let html = `<h3>${data.client.name} 账单</h3>
+        <p style="color:#666;margin:10px 0;">${data.start_date} 至 ${data.end_date}</p>`;
+    
+    if (data.entries.length === 0) {
+        html += '<div class="empty mt-20">该时间段暂无记录</div>';
+        $('bill-preview-area').innerHTML = html;
+        $('bill-actions').style.display = 'none';
+        return;
+    }
+    
+    html += '<table><thead><tr><th>日期</th><th>项目</th><th>时长</th><th class="text-right">金额</th></tr></thead><tbody>';
+    
+    data.entries.forEach(e => {
+        const d = new Date(e.start_time);
+        html += `<tr>
+            <td>${d.toLocaleDateString('zh-CN')}</td>
+            <td>${e.project_name}</td>
+            <td class="duration">${formatDurationShort(e.duration_seconds || 0)}</td>
+            <td class="money text-right">${formatMoney(e.amount)}</td>
+        </tr>`;
+    });
+    
+    html += '</tbody></table>';
+    
+    html += '<h4 style="margin:20px 0 10px;">按项目汇总</h4>';
+    data.project_totals.forEach(pt => {
+        html += `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;">
+            <span>${pt.project_name} <span style="color:#999;">(${formatMoney(pt.hourly_rate)}/h)</span></span>
+            <span>${formatDurationShort(pt.total_seconds)} = <strong>${formatMoney(pt.total_amount)}</strong></span>
+        </div>`;
+    });
+    
+    html += `<div style="margin-top:20px;padding:15px;background:#f9fafb;border-radius:8px;display:flex;justify-content:space-between;align-items:center;">
+        <span><strong>总计</strong>: ${formatDurationShort(data.total_seconds)}</span>
+        <span style="font-size:20px;font-weight:bold;color:#16a34a;">${formatMoney(data.total_amount)}</span>
+    </div>`;
+    
+    $('bill-preview-area').innerHTML = html;
+    $('bill-actions').style.display = 'block';
+}
+
+function exportBill(format) {
+    if (!currentBillData) return;
+    const url = `${API_BASE}/bill/export?client_id=${currentBillData.client.id}&start_date=${currentBillData.start_date}&end_date=${currentBillData.end_date}&format=${format}`;
+    window.open(url, '_blank');
+}
+
+function openModal(title, body) {
+    $('modal-title').textContent = title;
+    $('modal-body').innerHTML = body;
+    $('modal').classList.add('active');
+}
+
+function closeModal() {
+    $('modal').classList.remove('active');
+}
+
+async function init() {
+    $('entry-date').value = todayStr();
+    $('report-date').value = todayStr();
+    $('bill-start-date').value = todayStr();
+    $('bill-end-date').value = todayStr();
+    
+    document.querySelectorAll('nav button').forEach(btn => {
+        btn.onclick = () => {
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            $('panel-' + btn.dataset.tab).classList.add('active');
+        };
+    });
+    
+    $('btn-start').onclick = startTimer;
+    $('btn-pause').onclick = pauseTimer;
+    $('btn-resume').onclick = resumeTimer;
+    $('btn-stop').onclick = stopTimer;
+    $('btn-discard').onclick = discardPausedTimer;
+    
+    $('btn-add-client').onclick = addClient;
+    $('btn-add-project').onclick = addProject;
+    $('btn-add-tag').onclick = addTag;
+    $('btn-add-entry').onclick = addTimeEntry;
+    
+    $('btn-apply-filter').onclick = renderEntriesTable;
+    $('btn-clear-filter').onclick = () => {
+        $('filter-client').value = '';
+        $('filter-project').value = '';
+        $('filter-start-date').value = '';
+        $('filter-end-date').value = '';
+        renderEntriesTable();
+    };
+    
+    $('btn-load-report').onclick = loadReport;
+    $('btn-generate-bill').onclick = generateBill;
+    $('btn-export-text').onclick = () => exportBill('text');
+    $('btn-export-html').onclick = () => exportBill('html');
+    
+    $('modal').onclick = (e) => {
+        if (e.target === $('modal')) closeModal();
+    };
+    
+    await populateSelects();
+    await renderClientsList();
+    await renderProjectsList();
+    await renderTagsList();
+    await renderEntriesTable();
+    await renderTodayStats();
+    await checkRunningTimer();
+}
+
+window.onload = init;
+</script>
+</body>
+</html>
